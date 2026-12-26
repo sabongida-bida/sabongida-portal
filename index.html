@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sabongida Basic School Bida Portal</title><style>body{font-family:Arial;background:#eef5ee;margin:0}header{background:#176b2d;color:#fff;padding:20px;text-align:center}.box{background:#fff;margin:15px;padding:15px;border-radius:10px}input,select,button{width:100%;padding:12px;margin:6px 0;box-sizing:border-box}button{background:#176b2d;color:#fff;border:0;border-radius:6px}.hide{display:none}table{width:100%;font-size:14px}td,th{border-bottom:1px solid #ddd;padding:7px;text-align:left}</style></head><body>
+<header><h2>Sabongida Basic School, Bida</h2><p>School Portal</p></header>
+<div class="box" id="loginBox"><h3>Login</h3><input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Login</button><p id="msg"></p></div>
+<div class="box hide" id="appBox"><p id="who"></p><button onclick="logout()">Logout</button>
+<div id="admin" class="hide"><h3>Add Student Result</h3><input id="name" placeholder="Student full name"><input id="adm" placeholder="Admission number"><select id="cls"><option>Primary 1</option><option>Primary 2</option><option>Primary 3</option><option>Primary 4</option><option>Primary 5</option><option>Primary 6</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option></select><input id="subject" placeholder="Subject"><input id="score" type="number" placeholder="Score"><button onclick="addStudent()">Save Result</button></div>
+<h3>Results</h3><input id="search" placeholder="Search name or admission number" oninput="show()"><table><tr><th>Name</th><th>Adm No</th><th>Class</th><th>Subject</th><th>Score</th></tr><tbody id="rows"></tbody></table></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,addDoc,getDocs,query,orderBy}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyACg4HlMzmA9Cc7xmH9ycAMTCYZammq7No",authDomain:"sabongida-basic-school.firebaseapp.com",projectId:"sabongida-basic-school",storageBucket:"sabongida-basic-school.firebasestorage.app",messagingSenderId:"258534622024",appId:"1:258534622024:web:e36442e3ca701e773d697d"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);let data=[];
+window.login=async()=>{try{await signInWithEmailAndPassword(auth,email.value.trim(),pass.value)}catch(e){msg.textContent="Login failed. Check email and password."}};
+window.logout=()=>signOut(auth);
+window.addStudent=async()=>{await addDoc(collection(db,"students"),{name:name.value,adm:adm.value,cls:cls.value,subject:subject.value,score:Number(score.value),time:Date.now()});alert("Saved");load()};
+async function load(){let s=await getDocs(query(collection(db,"students"),orderBy("time","desc")));data=s.docs.map(d=>d.data());show()}
+window.show=()=>{let q=search.value.toLowerCase();rows.innerHTML=data.filter(x=>(x.name+x.adm).toLowerCase().includes(q)).map(x=>`<tr><td>${x.name}</td><td>${x.adm}</td><td>${x.cls}</td><td>${x.subject}</td><td>${x.score}</td></tr>`).join("")};
+onAuthStateChanged(auth,u=>{loginBox.classList.toggle("hide",!!u);appBox.classList.toggle("hide",!u);if(u){who.textContent="Welcome: "+u.email;admin.classList.toggle("hide",!u.email.startsWith("admin"));load()}});
+</script></body></html>
