@@ -10,10 +10,8 @@ button{background:#0b6e4f;color:#fff;border:0;border-radius:8px}
 .small{width:auto;padding:8px 12px;margin:4px}
 .red{background:#b00020}.blue{background:#155e9c}
 .card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}
-.center{text-align:center}#portal{display:none}
-.sec{display:none}
+.center{text-align:center}#portal{display:none}.sec{display:none}
 </style></head><body>
-
 <div class="box" id="loginBox">
 <div class="center"><h2>Sabongida Basic School, Bida</h2>
 <p><b>Motto: Knowledge and Discipline</b></p>
@@ -23,7 +21,230 @@ button{background:#0b6e4f;color:#fff;border:0;border-radius:8px}
 <input id="adm" placeholder="Parent: Child Admission Number">
 <input id="pass" type="password" placeholder="Password / Parent PIN">
 <button onclick="login()">Login</button><p id="loginMsg"></p></div>
-
 <div class="box" id="portal">
 <div class="center"><h2>Sabongida Basic School, Bida</h2>
-<p><b>Motto: Knowledge and Discipline</b></p><p id
+<p><b>Motto: Knowledge and Discipline</b></p><p id="who"></p></div>
+<div id="menu"></div><p id="msg"></p>
+<div class="sec" id="resultSec"><h3>JSS Result</h3>
+<input id="sname" placeholder="Student Name">
+<input id="sadm" placeholder="Admission Number">
+<input id="spin" placeholder="Parent PIN">
+<select id="sclass"></select><div id="scores"></div>
+<button id="addBtn" onclick="saveStudent()">Add Student</button>
+<input id="search" placeholder="Search student" oninput="showStudents()">
+<select id="filterClass" onchange="showStudents()">
+<option value="">All Classes</option></select>
+<div id="studentList"></div></div>
+<div class="sec" id="attSec"><h3>Attendance</h3>
+<select id="attStudent"></select>
+<input id="attDate" type="date">
+<select id="attStatus"><option>Present</option>
+<option>Absent</option><option>Late</option></select>
+<button onclick="saveAttendance()">Save Attendance</button>
+<div id="attList"></div></div>
+<div class="sec" id="genSec"><h3 id="genTitle"></h3>
+<input id="genName" placeholder="Title / Name">
+<select id="genSection"><option>ECC Section</option>
+<option>Primary Section</option><option>JSS Section</option>
+<option>Whole School</option></select>
+<input id="genDate" type="date">
+<input id="genLink" placeholder="Link: LG / SUBEB / Ministry / Document">
+<textarea id="genDetails" rows="5" placeholder="Details"></textarea>
+<button onclick="saveGen()">Save</button>
+<div id="genList"></div></div>
+<div class="sec" id="parentSec"><h3>My Child</h3>
+<div id="parentInfo"></div></div>
+<button class="red" onclick="location.reload()">Logout</button>
+</div>
+<script>
+var API="https://cvcyyukorchjrcucnzth.supabase.co/rest/v1/portal_data?id=eq.main";
+var KEY="sb_publishable_iOb2A49K3kt3-EZLhe63Hg_dhuCuoof";
+var SUBJECTS=["English Language","Mathematics","Basic Science","Basic Information Technology","Social Studies","Civic Education","Business Studies","Agricultural Science","Home Economics","Islamic Studies","Hausa","French","Physical and Health Education","Arabic Language","Nigerian History"];
+var CLASSES=[];["JSS1","JSS2","JSS3"].forEach(function(c){
+["A","B","C","D"].forEach(function(a){CLASSES.push(c+a);});});
+var DB={students:[],attendance:[],logbooks:[],staff:[],census:[],activities:[],calendar:[],documents:[],curriculum:[]};
+var role="",editing=-1,genType="",myChild=null;
+function el(id){return document.getElementById(id);}
+function hdrs(){return{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};}
+  CLASSES.forEach(function(c){
+el("sclass").innerHTML+="<option>"+c+"</option>";
+el("filterClass").innerHTML+="<option>"+c+"</option>";});
+SUBJECTS.forEach(function(s,i){
+el("scores").innerHTML+='<input id="sc'+i+'" type="number" placeholder="'+s+' score">';});
+async function loadData(){
+var r=await fetch(API,{headers:hdrs()});var d=await r.json();
+var old=(d[0]&&d[0].data)?d[0].data:[STRIPPED]
+Object.keys(DB).forEach(function(k){if(old[k])DB[k]=old[k];});
+DB.students.forEach(function(s){
+if(!s.scores)s.scores={};
+if(s.subject&&s.score)s.scores[s.subject]=s.score;});
+showStudents();showAttendance();}
+async function saveData(){
+var r=await fetch(API,{method:"PATCH",headers:hdrs(),
+body:JSON.stringify({data:[STRIPPED]
+el("msg").textContent=r.ok?"Saved successfully":"Save failed";
+return r.ok;}
+function hideSecs(){
+["resultSec","attSec","genSec","parentSec"].forEach(function(id){
+el(id).style.display="none";});}
+function openSec(id){hideSecs();el(id).style.display="block";}
+function totalAvg(s){var t=0,n=0;
+SUBJECTS.forEach(function(sub){
+var v=parseFloat((s.scores||{})[sub]);
+if(!isNaN(v)){t+=v;n++;}});
+return{total:t,avg:n?t/n:0};}
+function remark(a){
+if(a>=70)return"Excellent performance. Keep it up.";
+if(a>=60)return"Very good performance.";
+if(a>=50)return"Good performance. Work harder.";
+if(a>=40)return"Fair performance. More effort needed.";
+return"Poor performance. Serious improvement needed.";}
+  function showStudents(){
+var q=el("search").value.toLowerCase();
+var fc=el("filterClass").value,html="";
+el("attStudent").innerHTML="";
+DB.students.forEach(function(s,i){
+el("attStudent").innerHTML+='<option value="'+i+'">'+s.name+" - "+s.class+"</option>";
+if(!s.name.toLowerCase().includes(q))return;
+if(fc&&s.class!==fc)return;
+var ta=totalAvg(s);
+html+='<div class="card"><b>'+s.name+'</b><br>Admission: '+(s.adm||"-");
+html+='<br>Class: '+s.class+'<br>Total: '+ta.total;
+html+=' Average: '+ta.avg.toFixed(1);
+html+='<br><button class="small blue" onclick="editStudent('+i+')">Edit</button>';
+html+='<button class="small red" onclick="deleteStudent('+i+')">Delete</button>';
+html+='<button class="small" onclick="printStudent('+i+')">Print Result</button></div>';});
+el("studentList").innerHTML=html||"No students found";}
+async function saveStudent(){
+var n=el("sname").value.trim();
+if(!n){el("msg").textContent="Enter student name";return;}
+var scores={};SUBJECTS.forEach(function(sub,j){
+var v=el("sc"+j).value.trim();if(v)scores[sub]=v;});
+await loadData();
+var rec={name:n,adm:el("sadm").value.trim(),
+pin:el("spin").value.trim(),class:el("sclass").value,scores:scores};
+if(editing>=0){DB.students[editing]=rec;editing=-1;
+el("addBtn").textContent="Add Student";}
+else DB.students.push(rec);
+await saveData();showStudents();}
+function editStudent(i){editing=i;var s=DB.students[i];
+el("sname").value=s.name;el("sadm").value=s.adm||"";
+el("spin").value=s.pin||"";
+if(CLASSES.includes(s.class))el("sclass").value=s.class;
+SUBJECTS.forEach(function(sub,j){
+el("sc"+j).value=(s.scores||{})[sub]||"";});
+el("addBtn").textContent="Update Student";window.scrollTo(0,0);}
+async function deleteStudent(i){
+if(!confirm("Delete "+DB.students[i].name+"?"))return;
+await loadData();DB.students.splice(i,1);
+await saveData();showStudents();}   
+function printStudent(i){
+var s=DB.students[i],ta=totalAvg(s);
+var rows=SUBJECTS.map(function(sub){
+return"<tr><td>"+sub+"</td><td>"+((s.scores||{})[sub]||"-")+"</td></tr>";
+}).join("");
+var w=window.open("","_blank");
+w.document.write("<html><head><title>Result</title><style>body{font-family:Arial;padding:25px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #000;padding:8px}.c{text-align:center}</style></head><body>");
+w.document.write("<div class='c'><h2>Sabongida Basic School, Bida</h2>");
+w.document.write("<p><b>Motto: Knowledge and Discipline</b></p>");
+w.document.write("<h3>JSS Section Result Slip</h3></div>");
+w.document.write("<p><b>Name:</b> "+s.name+" <b>Admission:</b> "+(s.adm||"-"));
+w.document.write(" <b>Class:</b> "+s.class+"</p>");
+w.document.write("<table><tr><th>Subject</th><th>Score</th></tr>"+rows+"</table>");
+w.document.write("<p><b>Total:</b> "+ta.total+" <b>Average:</b> "+ta.avg.toFixed(1)+"</p>");
+w.document.write("<p><b>Remark:</b> "+remark(ta.avg)+"</p><br>");
+w.document.write("<p>Principal Signature: ______________________ ");
+w.document.write("Date: ______________________</p>");
+w.document.write("<script>window.print()<\/script></body></html>");
+w.document.close();}
+function showAttendance(){
+var html="";DB.attendance.forEach(function(a,i){
+if(role==="Parent"&&(!myChild||a.adm!==myChild.adm))return;
+html+='<div class="card"><b>'+a.name+'</b> '+a.class;
+html+='<br>'+a.date+" - "+a.status;
+if(role!=="Parent")
+html+='<br><button class="small red" onclick="deleteItem(\'attendance\','+i+')">Delete</button>';
+html+="</div>";});
+el("attList").innerHTML=html||"No attendance record";}
+async function saveAttendance(){
+var s=DB.students[el("attStudent").value];if(!s)return;
+await loadData();s=DB.students[el("attStudent").value];
+DB.attendance.push({name:s.name,adm:s.adm||"",class:s.class,
+date:el("attDate").value,status:el("attStatus").value});
+await saveData();showAttendance();}  
+function openGen(type,title){
+genType=type;el("genTitle").textContent=title;
+openSec("genSec");showGen();}
+function showGen(){
+var html="";(DB[genType]||[]).forEach(function(x,i){
+html+='<div class="card"><b>'+x.title+'</b><br>';
+html+=x.section+" "+(x.date||"")+"<br>"+(x.details||"");
+if(x.link)html+='<br><a href="'+x.link+'" target="_blank">Open Link / Document</a>';
+if(role!=="Parent")
+html+='<br><button class="small red" onclick="deleteItem(\''+genType+'\','+i+')">Delete</button>';
+html+="</div>";});
+el("genList").innerHTML=html||"Nothing saved yet";}
+async function saveGen(){
+if(role==="Parent")return;
+await loadData();
+DB[genType].push({title:el("genName").value,
+section:el("genSection").value,date:el("genDate").value,
+link:el("genLink").value,details:el("genDetails").value});
+await saveData();showGen();}
+async function deleteItem(type,i){
+if(!confirm("Delete this record?"))return;
+await loadData();DB[type].splice(i,1);await saveData();
+showStudents();showAttendance();if(genType)showGen();}
+function menuBtn(text,fn){
+return'<button onclick="'+fn+'">'+text+"</button>";}    
+async function login(){
+role=el("role").value;var p=el("pass").value;
+await loadData();
+var ok=(role==="Admin"&&p==="shesujeb@1226")||
+(role==="Principal"&&p==="1111")||
+(role==="Headteacher"&&p==="2222")||
+(role==="Teacher"&&p==="3333");
+if(role==="Parent"){
+myChild=DB.students.find(function(s){
+return s.adm===el("adm").value.trim()&&s.pin===p;});
+ok=!!myChild;}
+if(!ok){el("loginMsg").textContent="Wrong login details";return;}
+el("loginBox").style.display="none";
+el("portal").style.display="block";
+el("who").textContent="Logged in as: "+role;
+var m="";
+if(role==="Parent"){
+m+=menuBtn("My Child Result / Attendance","openParent()");
+m+=menuBtn("School Calendar","openGen('calendar','School Calendar')");
+m+=menuBtn("School Activities","openGen('activities','School Activities')");
+}else{
+if(role!=="Headteacher")
+m+=menuBtn("JSS Result","openSec('resultSec')");
+m+=menuBtn("Attendance","openSec('attSec');showAttendance()");
+m+=menuBtn("Logbooks","openGen('logbooks','Logbooks')");
+m+=menuBtn("Activities: Debate, Quiz, Spelling Bee","openGen('activities','School Activities')");
+m+=menuBtn("School Calendar","openGen('calendar','School Calendar')");
+m+=menuBtn("Curriculum ECC, Primary, JSS","openGen('curriculum','Standard Curriculum')");
+if(role==="Admin"||role==="Principal"||role==="Headteacher"){
+m+=menuBtn("Staff List","openGen('staff','Staff List')");
+m+=menuBtn("Annual Census","openGen('census','Annual Census')");}
+if(role==="Admin")
+m+=menuBtn("Documents / Scanned Logbooks / LG, SUBEB, Ministry Links","openGen('documents','Admin Documents and External Links')");
+}
+el("menu").innerHTML=m;
+if(role==="Parent")openParent();}
+function openParent(){
+openSec("parentSec");
+var i=DB.students.indexOf(myChild),ta=totalAvg(myChild);
+var att=DB.attendance.filter(function(a){
+return a.adm===myChild.adm;})
+.map(function(a){return a.date+" - "+a.status;})
+.join("<br>")||"No attendance yet";
+el("parentInfo").innerHTML='<div class="card"><b>'+myChild.name+'</b>';
+el("parentInfo").innerHTML+='<br>Class: '+myChild.class;
+el("parentInfo").innerHTML+='<br>Total: '+ta.total;
+el("parentInfo").innerHTML+=' Average: '+ta.avg.toFixed(1);
+el("parentInfo").innerHTML+='<br>Remark: '+remark(ta.avg);
+el("parentInfo").innerHTML+='<br><button class="small" onclick="printStudent('+i+')">Print Result</button></div>';
+el("parentInfo").innerHTML+='<div class="card"><b>Attendance</b><br>'+att+"</div>";}
+</script></body></html>                 
