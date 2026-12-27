@@ -1,90 +1,29 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>School Portal</title>
+<title>Sabongida Basic School Bida</title>
 <style>
-body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}
-.box{background:white;padding:20px;border-radius:12px;max-width:500px;margin:auto}
-input,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}
-button{background:#0b6e4f;color:white;border:0;border-radius:8px}
-.student{border-bottom:1px solid #ddd;padding:10px 0}
-#portal{display:none}
-</style></head>
-<body>
+body{font-family:Arial;background:#eef3f0;margin:0;padding:12px}
+.box{background:#fff;padding:18px;border-radius:12px;max-width:700px;margin:auto}
+input,select,textarea,button{width:100%;padding:11px;margin:6px 0;box-sizing:border-box}
+button{background:#0b6e4f;color:#fff;border:0;border-radius:8px}
+.small{width:auto;padding:8px 12px;margin:4px}
+.red{background:#b00020}.blue{background:#155e9c}
+.card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}
+.center{text-align:center}#portal{display:none}
+.sec{display:none}
+</style></head><body>
+
 <div class="box" id="loginBox">
-<h2>School Portal Login</h2>
-<input id="user" placeholder="Username">
-<input id="pass" type="password" placeholder="Password">
-<button id="loginBtn">Login</button>
-<p id="loginMsg"></p>
-</div>
+<div class="center"><h2>Sabongida Basic School, Bida</h2>
+<p><b>Motto: Knowledge and Discipline</b></p>
+<p>ECC Section | Primary Section | JSS Section</p></div>
+<select id="role"><option>Admin</option><option>Principal</option>
+<option>Headteacher</option><option>Teacher</option><option>Parent</option></select>
+<input id="adm" placeholder="Parent: Child Admission Number">
+<input id="pass" type="password" placeholder="Password / Parent PIN">
+<button onclick="login()">Login</button><p id="loginMsg"></p></div>
+
 <div class="box" id="portal">
-<h2>School Portal</h2>
-<input id="sname" placeholder="Student Name">
-<input id="sclass" placeholder="Class">
-<input id="ssubject" placeholder="Subject">
-<input id="sscore" placeholder="Score">
-<button id="addBtn">Add Student</button>
-<p id="msg"></p>
-<input id="search" placeholder="Search student">
-<h3>Students</h3>
-<div id="list">Loading...</div>
-<button id="logoutBtn">Logout</button>
-</div>
-<script>
-var API="https://cvcyyukorchjrcucnzth.supabase.co/rest/v1/portal_data?id=eq.main";
-var KEY="sb_publishable_iOb2A49K3kt3-EZLhe63Hg_dhuCuoof";
-var students=[];
-function hdrs(){
-return {"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
-}
-function show(){
-var q=document.getElementById("search").value.toLowerCase();
-var list=document.getElementById("list");
-var f=students.filter(function(s){
-return s.name.toLowerCase().includes(q);
-});
-if(f.length===0){list.innerHTML="No students found";return;}
-list.innerHTML=f.map(function(s){
-return '<div class="student"><b>'+s.name+'</b><br>Class: '+(s.class||"")+'<br>Subject: '+(s.subject||"")+'<br>Score: '+(s.score||"")+'</div>';
-}).join("");
-}
-async function loadData(){
-var r=await fetch(API,{headers:hdrs()});
-var d=await r.json();
-students=(d[0]&&d[0].data&&d[0].data.students)?d[0].data.students:[];
-show();
-}
-async function saveData(){
-var payload={data:{students:students}};
-var r=await fetch(API,{method:"PATCH",headers:hdrs(),body:JSON.stringify(payload)});
-return r.ok;
-}
-document.getElementById("loginBtn").onclick=function(){
-var u=document.getElementById("user").value.trim();
-var p=document.getElementById("pass").value;
-if(u==="Admin"&&p==="shesujeb@1226"){
-document.getElementById("loginBox").style.display="none";
-document.getElementById("portal").style.display="block";
-loadData();
-}else{
-document.getElementById("loginMsg").textContent="Wrong username or password";
-}
-};
-document.getElementById("logoutBtn").onclick=function(){
-location.reload();
-};
-document.getElementById("search").oninput=show;
-document.getElementById("addBtn").onclick=async function(){
-var n=document.getElementById("sname").value.trim();
-var c=document.getElementById("sclass").value.trim();
-var sub=document.getElementById("ssubject").value.trim();
-var sc=document.getElementById("sscore").value.trim();
-if(!n||!c){document.getElementById("msg").textContent="Enter name and class";return;}
-await loadData();
-students.push({name:n,class:c,subject:sub,score:sc});
-var ok=await saveData();
-document.getElementById("msg").textContent=ok?"Saved successfully":"Save failed";
-show();
-};
-</script></body></html>
+<div class="center"><h2>Sabongida Basic School, Bida</h2>
+<p><b>Motto: Knowledge and Discipline</b></p><p id
