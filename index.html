@@ -1,44 +1,90 @@
 <!DOCTYPE html>
-<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>School Portal</title>
-<style>body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}.box{background:white;padding:20px;border-radius:12px;max-width:500px;margin:auto}input,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}button{background:#0b6e4f;color:white;border:0;border-radius:8px}.student{border-bottom:1px solid #ddd;padding:10px 0}</style></head>
-<body><div class="box">
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}
+.box{background:white;padding:20px;border-radius:12px;max-width:500px;margin:auto}
+input,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}
+button{background:#0b6e4f;color:white;border:0;border-radius:8px}
+.student{border-bottom:1px solid #ddd;padding:10px 0}
+#portal{display:none}
+</style></head>
+<body>
+<div class="box" id="loginBox">
+<h2>School Portal Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<p id="loginMsg"></p>
+</div>
+<div class="box" id="portal">
 <h2>School Portal</h2>
 <input id="sname" placeholder="Student Name">
 <input id="sclass" placeholder="Class">
+<input id="ssubject" placeholder="Subject">
+<input id="sscore" placeholder="Score">
 <button id="addBtn">Add Student</button>
 <p id="msg"></p>
+<input id="search" placeholder="Search student">
 <h3>Students</h3>
 <div id="list">Loading...</div>
+<button id="logoutBtn">Logout</button>
 </div>
 <script>
 var API="https://cvcyyukorchjrcucnzth.supabase.co/rest/v1/portal_data?id=eq.main";
 var KEY="sb_publishable_iOb2A49K3kt3-EZLhe63Hg_dhuCuoof";
 var students=[];
-function hdrs(){return {"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};}
+function hdrs(){
+return {"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
+}
 function show(){
+var q=document.getElementById("search").value.toLowerCase();
 var list=document.getElementById("list");
-if(students.length===0){list.innerHTML="No students yet";return;}
-list.innerHTML=students.map(function(s){return '<div class="student"><b>'+s.name+'</b><br>'+s.class+'</div>';}).join("");
+var f=students.filter(function(s){
+return s.name.toLowerCase().includes(q);
+});
+if(f.length===0){list.innerHTML="No students found";return;}
+list.innerHTML=f.map(function(s){
+return '<div class="student"><b>'+s.name+'</b><br>Class: '+(s.class||"")+'<br>Subject: '+(s.subject||"")+'<br>Score: '+(s.score||"")+'</div>';
+}).join("");
 }
 async function loadData(){
-try{
 var r=await fetch(API,{headers:hdrs()});
 var d=await r.json();
 students=(d[0]&&d[0].data&&d[0].data.students)?d[0].data.students:[];
 show();
-}catch(e){document.getElementById("list").textContent="Connection error";}
 }
+async function saveData(){
+var payload={data:{students:students}};
+var r=await fetch(API,{method:"PATCH",headers:hdrs(),body:JSON.stringify(payload)});
+return r.ok;
+}
+document.getElementById("loginBtn").onclick=function(){
+var u=document.getElementById("user").value.trim();
+var p=document.getElementById("pass").value;
+if(u==="Admin"&&p==="shesujeb@1226"){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("portal").style.display="block";
+loadData();
+}else{
+document.getElementById("loginMsg").textContent="Wrong username or password";
+}
+};
+document.getElementById("logoutBtn").onclick=function(){
+location.reload();
+};
+document.getElementById("search").oninput=show;
 document.getElementById("addBtn").onclick=async function(){
 var n=document.getElementById("sname").value.trim();
 var c=document.getElementById("sclass").value.trim();
+var sub=document.getElementById("ssubject").value.trim();
+var sc=document.getElementById("sscore").value.trim();
 if(!n||!c){document.getElementById("msg").textContent="Enter name and class";return;}
-students.push({name:n,class:c});
-var r=await fetch(API,{method:"PATCH",headers:hdrs(),body:JSON.stringify({data:{students:students}})});
-document.getElementById("msg").textContent=r.ok?"Saved successfully":"Save failed";
-document.getElementById("sname").value="";
-document.getElementById("sclass").value="";
+await loadData();
+students.push({name:n,class:c,subject:sub,score:sc});
+var ok=await saveData();
+document.getElementById("msg").textContent=ok?"Saved successfully":"Save failed";
 show();
 };
-loadData();
 </script></body></html>
