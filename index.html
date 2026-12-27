@@ -1,61 +1,44 @@
 <!DOCTYPE html>
-<html><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sabongida Portal</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-body{font-family:Arial;background:#f1f5f9;margin:0;padding:16px}
-.box{max-width:600px;margin:auto;background:white;padding:20px;border-radius:12px}
-h1{color:#14532d;text-align:center}
-input,button{width:100%;padding:12px;margin:6px 0;box-sizing:border-box}
-button{background:#16a34a;color:white;border:0;border-radius:8px;font-size:16px}
-.card{border:1px solid #ddd;padding:12px;margin:8px 0;border-radius:8px}
-.del{background:#dc2626}
-</style></head><body>
-<div class="box">
-<h1>Sabongida Portal</h1>
-<p id="msg">Loading...</p>
-<input id="name" placeholder="Student Name">
-<input id="cls" placeholder="Class e.g. JSS 1">
-<input id="subject" placeholder="Subject">
-<input id="score" type="number" placeholder="Score">
-<button onclick="addStudent()">Save Student Result</button>
-<hr>
-<input id="search" placeholder="Search student name" oninput="show()">
-<div id="list"></div>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Portal</title>
+<style>body{font-family:Arial;background:#f2f2f2;margin:0;padding:15px}.box{background:white;padding:20px;border-radius:12px;max-width:500px;margin:auto}input,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}button{background:#0b6e4f;color:white;border:0;border-radius:8px}.student{border-bottom:1px solid #ddd;padding:10px 0}</style></head>
+<body><div class="box">
+<h2>School Portal</h2>
+<input id="sname" placeholder="Student Name">
+<input id="sclass" placeholder="Class">
+<button id="addBtn">Add Student</button>
+<p id="msg"></p>
+<h3>Students</h3>
+<div id="list">Loading...</div>
 </div>
 <script>
-const db=supabase.createClient(
-"https://cvcyyukorchjrcucnzth.supabase.co",
-"sb_publishable_iOb2A49K3kt3-EZLhe63Hg_dhuCuoof"
-);
-let students=[];
-async function load(){
-let {data,error}=await db.from("portal_data").select("data").eq("id","main").single();
-if(error){msg.textContent="Error: "+error.message;return;}
-students=data.data.students||[];
-msg.textContent="Connected to Supabase ✅";
-show();
-}
-async function save(){
-let {error}=await db.from("portal_data").update({data:{students}}).eq("id","main");
-msg.textContent=error?"Error: "+error.message:"Saved ✅";
-show();
-}
-function addStudent(){
-if(!name.value)return alert("Enter student name");
-students.push({name:name.value,cls:cls.value,subject:subject.value,score:score.value});
-name.value=cls.value=subject.value=score.value="";
-save();
-}
-function del(i){students.splice(i,1);save();}
+var API="https://cvcyyukorchjrcucnzth.supabase.co/rest/v1/portal_data?id=eq.main";
+var KEY="sb_publishable_iOb2A49K3kt3-EZLhe63Hg_dhuCuoof";
+var students=[];
+function hdrs(){return {"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};}
 function show(){
-let q=search.value.toLowerCase();
-list.innerHTML=students.map((s,i)=>
-s.name.toLowerCase().includes(q)?
-`<div class="card"><b>${s.name}</b><br>Class: ${s.cls}<br>Subject: ${s.subject}<br>Score: ${s.score}
-<button class="del" onclick="del(${i})">Delete</button></div>`:""
-).join("")||"<p>No student found</p>";
+var list=document.getElementById("list");
+if(students.length===0){list.innerHTML="No students yet";return;}
+list.innerHTML=students.map(function(s){return '<div class="student"><b>'+s.name+'</b><br>'+s.class+'</div>';}).join("");
 }
-load();
+async function loadData(){
+try{
+var r=await fetch(API,{headers:hdrs()});
+var d=await r.json();
+students=(d[0]&&d[0].data&&d[0].data.students)?d[0].data.students:[];
+show();
+}catch(e){document.getElementById("list").textContent="Connection error";}
+}
+document.getElementById("addBtn").onclick=async function(){
+var n=document.getElementById("sname").value.trim();
+var c=document.getElementById("sclass").value.trim();
+if(!n||!c){document.getElementById("msg").textContent="Enter name and class";return;}
+students.push({name:n,class:c});
+var r=await fetch(API,{method:"PATCH",headers:hdrs(),body:JSON.stringify({data:{students:students}})});
+document.getElementById("msg").textContent=r.ok?"Saved successfully":"Save failed";
+document.getElementById("sname").value="";
+document.getElementById("sclass").value="";
+show();
+};
+loadData();
 </script></body></html>
