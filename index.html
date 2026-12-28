@@ -203,7 +203,7 @@ await loadData();
 var ok=(role==="Admin"&&p==="shesujeb@1226")||
 (role==="Principal"&&p==="1111")||
 (role==="Headteacher"&&p==="2222")||
-(role==="Teacher"&&p==="3333");
+(role==="Teacher"&&p==="3333"); 
 if(role==="Parent"){
 myChild=DB.students.find(function(s){
 return s.adm===el("adm").value.trim()&&s.pin===p;});
