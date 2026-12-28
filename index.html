@@ -73,7 +73,7 @@ SUBJECTS.forEach(function(s,i){
 el("scores").innerHTML+='<input id="sc'+i+'" type="number" placeholder="'+s+' score">';});
 async function loadData(){
 var r=await fetch(API,{headers:hdrs()});var d=await r.json();
-var old=(d[0]&&d[0].data)?d[0].data:[STRIPPED]
+var old=(d[0]&&d[0].data)?d[0].data:{}
 Object.keys(DB).forEach(function(k){if(old[k])DB[k]=old[k];});
 DB.students.forEach(function(s){
 if(!s.scores)s.scores={};
@@ -81,7 +81,7 @@ if(s.subject&&s.score)s.scores[s.subject]=s.score;});
 showStudents();showAttendance();}
 async function saveData(){
 var r=await fetch(API,{method:"PATCH",headers:hdrs(),
-body:JSON.stringify({data:[STRIPPED]
+body:JSON.stringify({data:DB})});
 el("msg").textContent=r.ok?"Saved successfully":"Save failed";
 return r.ok;}
 function hideSecs(){
